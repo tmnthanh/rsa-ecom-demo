@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RSA Ecom Demo | Đơn hàng</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { background: #f4f6fa; }
+    .order-page { max-width: 720px; margin: 32px auto; padding: 0 16px; }
+    .order-page h1 { font-size: 22px; margin: 0 0 4px; }
+    .order-page .panel { margin-bottom: 16px; }
+    .status { display: inline-block; padding: 2px 10px; border-radius: 10px; background: #e3f6ea; color: #138a52; font-weight: 700; font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="order-page">
+  <h1>Đơn hàng <span id="oid"></span></h1>
+  <div class="muted" id="meta"></div>
+  <div id="content" style="margin-top:16px"><p class="muted">Đang tải…</p></div>
+</div>
+<script src="/common.js"></script>
+<script>
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const payLabel = { cod: 'Thanh toán khi nhận hàng (COD)', bank: 'Chuyển khoản ngân hàng', ewallet: 'Ví điện tử' };
+  document.getElementById('oid').textContent = id;
+  (async () => {
+    const box = document.getElementById('content');
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}`);
+    if (!res.ok) { box.innerHTML = '<div class="panel"><p>Không tìm thấy đơn hàng.</p></div>'; return; }
+    const o = await res.json();
+    document.getElementById('meta').innerHTML =
+      `<span class="status">${escapeHtml(o.status)}</span> · ${new Date(o.createdAt).toLocaleString('vi-VN')}`;
+    box.innerHTML = `
+      <section class="panel"><h2>Khách hàng</h2>
+        <dl class="kv"><dt>Họ tên</dt><dd>${escapeHtml(o.customer.name)}</dd>
+        <dt>Số điện thoại</dt><dd>${escapeHtml(o.customer.phone)}</dd>
+        <dt>Địa chỉ</dt><dd>${escapeHtml(o.customer.address)}</dd>
+        <dt>Thanh toán</dt><dd>${escapeHtml(payLabel[o.paymentMethod] || o.paymentMethod)}</dd></dl></section>
+      <section class="panel cart"><h2>Sản phẩm</h2>
+        <table><thead><tr><th>Sản phẩm</th><th>SL</th><th class="num">Thành tiền</th></tr></thead>
+        <tbody>${o.items.map((i) => `<tr><td>${escapeHtml(i.name)}</td><td>${i.qty}</td><td class="num">${fmtVND(i.amount)}</td></tr>`).join('')}</tbody></table>
+        <div class="sum-row"><span>Tạm tính</span><span>${fmtVND(o.subtotal)}</span></div>
+        <div class="sum-row"><span>Phí giao hàng</span><span>${fmtVND(o.shippingFee)}</span></div>
+        <div class="sum-row total"><span>TỔNG CỘNG</span><span>${fmtVND(o.total)}</span></div></section>`;
+  })();
+</script>
+</body>
+</html>
