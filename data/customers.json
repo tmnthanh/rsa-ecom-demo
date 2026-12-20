@@ -1,0 +1,7 @@
+[
+  { "phone": "0901234567", "name": "Nguyễn Văn An", "gender": "male", "email": "an.nguyen@example.com", "birthday": "1990-05-12", "address": "67 Đường Hoàng Văn Thái, Phường Tân Mỹ, TP. Hồ Chí Minh", "tier": "Gold", "points": 1250 },
+  { "phone": "0912345678", "name": "Trần Thị Bích", "gender": "female", "email": "bich.tran@example.com", "birthday": "1995-11-03", "address": "12 Lê Lợi, Phường Bến Thành, TP. Hồ Chí Minh", "tier": "Silver", "points": 430 },
+  { "phone": "0987654321", "name": "Lê Hoàng Minh", "gender": "male", "email": "minh.le@example.com", "birthday": "1985-02-20", "address": "45 Trần Phú, Phường Hải Châu, TP. Đà Nẵng", "tier": "Platinum", "points": 5820 },
+  { "phone": "0933111222", "name": "Phạm Ngọc Lan", "gender": "female", "email": "lan.pham@example.com", "birthday": "2000-08-15", "address": "8 Nguyễn Trãi, Phường Thanh Xuân, Hà Nội", "tier": "Member", "points": 80 },
+  { "phone": "0977888999", "name": "Võ Thanh Tùng", "gender": "other", "email": "tung.vo@example.com", "birthday": "1998-01-30", "address": "102 Hùng Vương, Phường Ninh Kiều, TP. Cần Thơ", "tier": "Silver", "points": 610 }
+]

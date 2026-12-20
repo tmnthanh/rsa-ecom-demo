@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RSA Ecom Demo | Bán hàng</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">RSA</div>
+    <a class="nav" title="Trang chủ"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a class="nav active" title="Bán hàng" href="/"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></a>
+    <a class="nav" title="Lịch sử đơn hàng"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M9 12h8M9 16h8"/></svg></a>
+    <a class="nav" title="Khách hàng"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">Trang chủ / <b>Bán hàng</b></div>
+      <div class="spacer"></div>
+      <div class="user"><div>Demo User</div><small>Sale Ecom</small></div>
+      <span class="badge-ver">DEMO v1.0</span>
+    </header>
+
+    <div class="tabs"><div class="tab" id="tabLabel">Đơn mới</div></div>
+
+    <div class="toolbar">
+      <div class="search">
+        <input id="productSearch" placeholder="Nhập tên hoặc mã sản phẩm (F1)" autocomplete="off" />
+        <button class="go" id="searchBtn" title="Tìm">&#128269;</button>
+        <div class="dropdown" id="dropdown"></div>
+      </div>
+      <div class="radio-row">
+        <label><input type="radio" name="saleType" value="now" checked /> Bán ngay</label>
+        <label><input type="radio" name="saleType" value="debt" /> Bán nợ</label>
+      </div>
+      <button class="btn btn-ghost" id="cancelBtn">Huỷ (F8)</button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel cart">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th style="width:50px">STT</th><th>Sản phẩm</th><th>Đơn vị</th><th>Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th>Kho</th><th></th></tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+          <div class="empty" id="emptyState">
+            <div class="cart-ico">&#128722;</div>
+            <p>Bạn chưa thêm sản phẩm nào<br />vào đơn hàng</p>
+          </div>
+        </div>
+        <div class="quick">
+          <h4>Sản phẩm mẫu: bấm để thêm</h4>
+          <div class="chips" id="quickProducts"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="panel">
+          <h3>Thông tin khách hàng</h3>
+          <div class="field">
+            <input class="input" id="phone" placeholder="Số điện thoại" inputmode="tel" maxlength="15" />
+            <div class="hint" id="phoneHint">Gợi ý: 0901234567, 0912345678, 0987654321</div>
+          </div>
+          <div class="field"><input class="input" id="name" placeholder="Họ tên" readonly /></div>
+          <div class="field" id="tierRow" style="display:none">
+            <span class="tier" id="tier"></span> <span class="muted" id="points"></span>
+          </div>
+          <div class="promo"><span>&#127873; Xem danh sách khuyến mãi</span><span>&rsaquo;</span></div>
+          <div class="radio-row field">
+            <label><input type="radio" name="gender" value="male" /> Nam</label>
+            <label><input type="radio" name="gender" value="female" /> Nữ</label>
+            <label><input type="radio" name="gender" value="other" checked /> Khác</label>
+          </div>
+          <div class="field"><label>Email</label><input class="input" id="email" readonly /></div>
+          <div class="field"><label>Địa chỉ giao hàng</label><textarea class="input" id="address" rows="2"></textarea></div>
+        </div>
+
+        <div class="panel">
+          <h3>Thông tin thanh toán</h3>
+          <div class="sum-row"><span>Tổng tiền ban đầu</span><span id="sSubtotal">0 ₫</span></div>
+          <div class="sum-row"><span>Giảm giá trực tiếp</span><span>0 ₫</span></div>
+          <div class="sum-row"><span>Phí giao hàng</span><span id="sShip">0 ₫</span></div>
+          <div class="sum-row muted"><span>Nhận điểm</span><span id="sPoints">0 điểm</span></div>
+          <div class="sum-row total"><span>TẠM TÍNH</span><span id="sTotal">0 ₫</span></div>
+        </div>
+
+        <button class="btn btn-primary btn-block" id="continueBtn" disabled>Tiếp tục</button>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script src="/common.js"></script>
+<script>
+  let products = [];
+  let cart = store.get(CART_KEY, []);
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Products ----------
+  async function loadProducts() {
+    products = await (await fetch('/api/products')).json();
+    $('quickProducts').innerHTML = products.map((p) =>
+      `<button class="chip" data-sku="${p.sku}">${escapeHtml(p.name)}<b>${fmtVND(p.price)}</b></button>`).join('');
+  }
+
+  function addToCart(sku) {
+    const p = products.find((x) => x.sku === sku);
+    if (!p) return;
+    const line = cart.find((i) => i.sku === sku);
+    if (line) line.qty += 1; else cart.push({ ...p, qty: 1 });
+    renderCart();
+    toast(`Đã thêm: ${p.name}`);
+  }
+
+  function renderCart() {
+    store.set(CART_KEY, cart);
+    $('emptyState').style.display = cart.length ? 'none' : 'block';
+    $('cartBody').innerHTML = cart.map((i, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><div>${escapeHtml(i.name)}</div><small class="muted">${i.sku}</small></td>
+        <td>${escapeHtml(i.unit)}</td>
+        <td><div class="qty">
+          <button data-act="dec" data-sku="${i.sku}">−</button>
+          <input data-sku="${i.sku}" value="${i.qty}" />
+          <button data-act="inc" data-sku="${i.sku}">+</button>
+        </div></td>
+        <td class="num">${fmtVND(i.price)}</td>
+        <td class="num"><b>${fmtVND(i.price * i.qty)}</b></td>
+        <td>${escapeHtml(i.stock)}</td>
+        <td><button class="icon-btn" data-act="del" data-sku="${i.sku}" title="Xoá">&times;</button></td>
+      </tr>`).join('');
+    const t = calcTotals(cart);
+    $('sSubtotal').textContent = fmtVND(t.subtotal);
+    $('sShip').textContent = fmtVND(t.shippingFee);
+    $('sPoints').textContent = `${t.points} điểm`;
+    $('sTotal').textContent = fmtVND(t.total);
+    $('tabLabel').textContent = `Đơn mới (${cart.reduce((s, i) => s + i.qty, 0)} SP)`;
+    updateContinue();
+  }
+
+  $('cartBody').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const line = cart.find((i) => i.sku === b.dataset.sku);
+    if (b.dataset.act === 'inc') line.qty = Math.min(999, line.qty + 1);
+    if (b.dataset.act === 'dec') line.qty = Math.max(1, line.qty - 1);
+    if (b.dataset.act === 'del') cart = cart.filter((i) => i !== line);
+    renderCart();
+  });
+  $('cartBody').addEventListener('change', (e) => {
+    if (e.target.tagName !== 'INPUT') return;
+    const line = cart.find((i) => i.sku === e.target.dataset.sku);
+    const q = parseInt(e.target.value, 10);
+    line.qty = Number.isInteger(q) && q > 0 ? Math.min(999, q) : 1;
+    renderCart();
+  });
+  $('quickProducts').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (b) addToCart(b.dataset.sku);
+  });
+
+  // Search dropdown
+  let hl = -1, matches = [];
+  function renderDropdown() {
+    const q = $('productSearch').value.trim().toLowerCase();
+    matches = q ? products.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) : products;
+    hl = matches.length ? 0 : -1;
+    $('dropdown').innerHTML = matches.length
+      ? matches.map((p, i) => `<div class="opt ${i === hl ? 'hl' : ''}" data-sku="${p.sku}"><span>${escapeHtml(p.name)} <small>${p.sku} · ${escapeHtml(p.unit)}</small></span><b>${fmtVND(p.price)}</b></div>`).join('')
+      : '<div class="opt muted">Không tìm thấy sản phẩm</div>';
+    $('dropdown').classList.add('open');
+  }
+  function pick(sku) {
+    addToCart(sku);
+    $('productSearch').value = '';
+    $('dropdown').classList.remove('open');
+  }
+  $('productSearch').addEventListener('input', renderDropdown);
+  $('productSearch').addEventListener('focus', renderDropdown);
+  $('searchBtn').addEventListener('click', () => { $('productSearch').focus(); renderDropdown(); });
+  $('productSearch').addEventListener('keydown', (e) => {
+    const opts = [...$('dropdown').querySelectorAll('.opt[data-sku]')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!opts.length) return;
+      hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length;
+      opts.forEach((o, i) => o.classList.toggle('hl', i === hl));
+      opts[hl].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && hl >= 0 && matches[hl]) {
+      pick(matches[hl].sku);
+    } else if (e.key === 'Escape') {
+      $('dropdown').classList.remove('open');
+    }
+  });
+  $('dropdown').addEventListener('mousedown', (e) => {
+    const o = e.target.closest('.opt[data-sku]');
+    if (o) { e.preventDefault(); pick(o.dataset.sku); }
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.search')) $('dropdown').classList.remove('open'); });
+
+  // ---------- Customer lookup on blur ----------
+  let lastLookup = '';
+  async function lookupCustomer() {
+    const phone = $('phone').value.replace(/\D/g, '');
+    $('phone').value = phone;
+    if (phone === lastLookup) return;
+    lastLookup = phone;
+    const hint = $('phoneHint');
+    resetCustomer();
+    if (!phone) { hint.className = 'hint'; hint.textContent = ''; return; }
+    if (!/^0\d{9}$/.test(phone)) { hint.className = 'hint err'; hint.textContent = 'Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)'; return updateContinue(); }
+
+    hint.className = 'hint'; hint.textContent = 'Đang tìm khách hàng…';
+    try {
+      const res = await fetch(`/api/customers/${phone}`);
+      if (res.status === 404) {
+        hint.className = 'hint warn'; hint.textContent = 'Khách hàng mới: vui lòng nhập họ tên';
+        $('name').readOnly = false; $('email').readOnly = false; $('name').focus();
+      } else {
+        const c = await res.json();
+        fillCustomer(c);
+        hint.className = 'hint ok'; hint.textContent = '✓ Đã tìm thấy khách hàng';
+      }
+    } catch {
+      hint.className = 'hint err'; hint.textContent = 'Lỗi kết nối máy chủ';
+      lastLookup = '';
+    }
+    saveCustomer();
+    updateContinue();
+  }
+
+  function resetCustomer() {
+    $('name').value = ''; $('email').value = ''; $('address').value = '';
+    $('name').readOnly = true; $('email').readOnly = true;
+    document.querySelector('input[name=gender][value=other]').checked = true;
+    $('tierRow').style.display = 'none';
+  }
+  function fillCustomer(c) {
+    $('name').value = c.name; $('email').value = c.email || ''; $('address').value = c.address || '';
+    const g = document.querySelector(`input[name=gender][value=${c.gender}]`);
+    if (g) g.checked = true;
+    $('tier').textContent = c.tier; $('points').textContent = `${c.points} điểm tích luỹ`;
+    $('tierRow').style.display = 'block';
+  }
+  function saveCustomer() {
+    store.set(CUSTOMER_KEY, {
+      phone: $('phone').value, name: $('name').value.trim(), email: $('email').value.trim(),
+      gender: document.querySelector('input[name=gender]:checked').value, address: $('address').value.trim(),
+      tier: $('tierRow').style.display === 'none' ? '' : $('tier').textContent,
+      known: $('name').readOnly && !!$('name').value,
+    });
+  }
+  function updateContinue() {
+    const ok = cart.length > 0 && /^0\d{9}$/.test($('phone').value) && $('name').value.trim();
+    $('continueBtn').disabled = !ok;
+  }
+
+  $('phone').addEventListener('blur', lookupCustomer);
+  $('phone').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('phone').blur(); });
+  ['name', 'email', 'address'].forEach((id) => $(id).addEventListener('input', () => { saveCustomer(); updateContinue(); }));
+  document.querySelectorAll('input[name=gender]').forEach((r) => r.addEventListener('change', saveCustomer));
+
+  // ---------- Actions ----------
+  $('continueBtn').addEventListener('click', () => { saveCustomer(); location.href = '/checkout.html'; });
+  function cancelOrder() {
+    if (!cart.length && !$('phone').value) return;
+    if (!confirm('Huỷ đơn hàng hiện tại?')) return;
+    store.clear(); cart = []; $('phone').value = ''; lastLookup = '';
+    resetCustomer(); $('phoneHint').textContent = ''; renderCart();
+  }
+  $('cancelBtn').addEventListener('click', cancelOrder);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F1') { e.preventDefault(); $('productSearch').focus(); }
+    if (e.key === 'F8') { e.preventDefault(); cancelOrder(); }
+  });
+
+  // ---------- Init: restore state when coming back from checkout ----------
+  (async function init() {
+    await loadProducts();
+    renderCart();
+    const c = store.get(CUSTOMER_KEY, null);
+    if (c && c.phone) {
+      $('phone').value = c.phone;
+      await lookupCustomer();
+      if (!c.known) { $('name').value = c.name; $('email').value = c.email; }
+      $('address').value = c.address;
+      const g = document.querySelector(`input[name=gender][value=${c.gender}]`);
+      if (g) g.checked = true;
+      saveCustomer(); updateContinue();
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[
+  { "sku": "P001", "name": "Panadol Extra 500mg", "unit": "Hộp", "price": 185000, "stock": "Kho chính" },
+  { "sku": "P002", "name": "Vitamin C 1000mg DHG", "unit": "Hộp", "price": 75000, "stock": "Kho chính" },
+  { "sku": "P003", "name": "Siro ho Prospan 100ml", "unit": "Chai", "price": 92000, "stock": "Kho chính" },
+  { "sku": "P004", "name": "Khẩu trang y tế 4 lớp (50 cái)", "unit": "Hộp", "price": 45000, "stock": "Kho phụ" },
+  { "sku": "P005", "name": "Nước muối sinh lý 0.9% 500ml", "unit": "Chai", "price": 12000, "stock": "Kho chính" },
+  { "sku": "P006", "name": "Omega-3 Fish Oil 1000mg", "unit": "Lọ", "price": 320000, "stock": "Kho chính" },
+  { "sku": "P007", "name": "Băng cá nhân Urgo (100 miếng)", "unit": "Hộp", "price": 38000, "stock": "Kho phụ" },
+  { "sku": "P008", "name": "Men vi sinh Enterogermina", "unit": "Hộp", "price": 168000, "stock": "Kho chính" },
+  { "sku": "P009", "name": "Nhiệt kế điện tử Omron MC-246", "unit": "Cái", "price": 145000, "stock": "Kho phụ" },
+  { "sku": "P010", "name": "Canxi D3 K2 Kids", "unit": "Hộp", "price": 260000, "stock": "Kho chính" }
+]

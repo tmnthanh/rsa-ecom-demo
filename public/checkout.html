@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RSA Ecom Demo | Thanh toán</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">RSA</div>
+    <a class="nav" title="Trang chủ"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a class="nav active" title="Bán hàng" href="/"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></a>
+    <a class="nav" title="Lịch sử đơn hàng"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M9 12h8M9 16h8"/></svg></a>
+    <a class="nav" title="Khách hàng"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">Trang chủ / Bán hàng / <b>Thanh toán</b></div>
+      <div class="spacer"></div>
+      <div class="user"><div>Demo User</div><small>Sale Ecom</small></div>
+      <span class="badge-ver">DEMO v1.0</span>
+    </header>
+
+    <div class="checkout">
+      <div class="checkout-grid">
+        <div>
+          <a class="back" href="/">&lsaquo; Quay lại giỏ hàng</a>
+
+          <section class="panel" style="margin-bottom:16px">
+            <h2>Khách hàng</h2>
+            <dl class="kv" id="customerInfo"></dl>
+          </section>
+
+          <section class="panel" style="margin-bottom:16px">
+            <h2>Sản phẩm (<span id="itemCount">0</span>)</h2>
+            <div class="cart">
+              <table>
+                <thead><tr><th>Sản phẩm</th><th>SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead>
+                <tbody id="items"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Giao hàng</h2>
+            <div class="field"><label>Địa chỉ giao hàng</label><textarea class="input" id="address" rows="2"></textarea></div>
+            <div class="field"><label>Ghi chú</label><textarea class="input" id="note" rows="2" placeholder="Ghi chú cho tài xế giao hàng"></textarea></div>
+          </section>
+        </div>
+
+        <aside>
+          <section class="panel" style="margin-bottom:16px">
+            <h2>Phương thức thanh toán</h2>
+            <label class="pay-opt"><input type="radio" name="pay" value="cod" checked /> Thanh toán khi nhận hàng (COD)</label>
+            <label class="pay-opt"><input type="radio" name="pay" value="bank" /> Chuyển khoản ngân hàng</label>
+            <label class="pay-opt"><input type="radio" name="pay" value="ewallet" /> Ví điện tử</label>
+          </section>
+
+          <section class="panel" style="margin-bottom:16px">
+            <h2>Tổng đơn hàng</h2>
+            <div class="sum-row"><span>Tạm tính</span><span id="sSubtotal"></span></div>
+            <div class="sum-row"><span>Phí giao hàng</span><span id="sShip"></span></div>
+            <div class="sum-row muted"><span>Miễn phí giao từ</span><span>300.000 ₫</span></div>
+            <div class="sum-row total"><span>TỔNG CỘNG</span><span id="sTotal"></span></div>
+          </section>
+
+          <button class="btn btn-primary btn-block" id="placeBtn">Hoàn tất đơn hàng</button>
+          <div class="hint err" id="err"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="successModal">
+  <div class="modal">
+    <div class="check">&#10003;</div>
+    <h2 style="margin:0">Đặt hàng thành công</h2>
+    <p class="muted" id="successMsg"></p>
+    <div>Mã đơn hàng</div>
+    <div class="order-id" id="orderId"></div>
+    <div style="display:flex; gap:8px">
+      <button class="btn btn-soft" id="copyBtn" style="flex:1">Sao chép mã</button>
+      <button class="btn btn-primary" id="newOrderBtn" style="flex:1">Tạo đơn mới</button>
+    </div>
+  </div>
+</div>
+
+<script src="/common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const cart = store.get(CART_KEY, []);
+  const customer = store.get(CUSTOMER_KEY, null);
+  const genderLabel = { male: 'Nam', female: 'Nữ', other: 'Khác' };
+
+  if (!cart.length || !customer || !customer.phone || !customer.name) {
+    location.replace('/');
+    throw new Error('Nothing to check out, redirecting to sell page');
+  }
+
+  $('customerInfo').innerHTML = `
+    <dt>Họ tên</dt><dd>${escapeHtml(customer.name)} ${customer.tier ? `<span class="tier">${escapeHtml(customer.tier)}</span>` : '<span class="tier">Khách mới</span>'}</dd>
+    <dt>Số điện thoại</dt><dd>${escapeHtml(customer.phone)}</dd>
+    <dt>Giới tính</dt><dd>${genderLabel[customer.gender] || 'Khác'}</dd>
+    <dt>Email</dt><dd>${escapeHtml(customer.email) || '<span class="muted">—</span>'}</dd>`;
+  $('address').value = customer.address || '';
+
+  $('itemCount').textContent = cart.reduce((s, i) => s + i.qty, 0);
+  $('items').innerHTML = cart.map((i) => `
+    <tr><td>${escapeHtml(i.name)}<br /><small class="muted">${i.sku} · ${escapeHtml(i.unit)}</small></td>
+    <td>${i.qty}</td><td class="num">${fmtVND(i.price)}</td><td class="num"><b>${fmtVND(i.price * i.qty)}</b></td></tr>`).join('');
+  const t = calcTotals(cart);
+  $('sSubtotal').textContent = fmtVND(t.subtotal);
+  $('sShip').textContent = fmtVND(t.shippingFee);
+  $('sTotal').textContent = fmtVND(t.total);
+
+  $('placeBtn').addEventListener('click', async () => {
+    const address = $('address').value.trim();
+    if (!address) { $('err').textContent = 'Vui lòng nhập địa chỉ giao hàng'; $('address').focus(); return; }
+    $('err').textContent = '';
+    $('placeBtn').disabled = true; $('placeBtn').textContent = 'Đang xử lý…';
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: customer.phone, customerName: customer.name, gender: customer.gender, address,
+          note: $('note').value.trim(), paymentMethod: document.querySelector('input[name=pay]:checked').value,
+          items: cart.map((i) => ({ sku: i.sku, qty: i.qty })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Đặt hàng thất bại');
+      $('orderId').textContent = data.orderId;
+      $('successMsg').textContent = `${data.customer.name} · ${fmtVND(data.total)}`;
+      $('successModal').classList.add('open');
+      store.clear();
+    } catch (e) {
+      $('err').textContent = e.message;
+      $('placeBtn').disabled = false; $('placeBtn').textContent = 'Hoàn tất đơn hàng';
+    }
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('orderId').textContent); toast('Đã sao chép mã đơn hàng'); }
+    catch { toast('Không thể sao chép'); }
+  });
+  $('newOrderBtn').addEventListener('click', () => location.replace('/'));
+</script>
+</body>
+</html>
